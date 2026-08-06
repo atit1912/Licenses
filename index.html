@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LicenseSHE&En — ระบบแจ้งเตือนใบอนุญาต</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#131f36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LicenseSHE&En">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1526; --bg2:#131f36; --card:#18243d; --card2:#1f2d4a;
+  --line:#26365a; --txt:#e8eefc; --mut:#8b9dc0; --dim:#64789f;
+  --blue:#3b82f6; --blue2:#2563eb; --green:#22c55e; --amber:#f59e0b;
+  --yellow:#eab308; --red:#ef4444;
+  --nav-h:72px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'IBM Plex Sans Thai',system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.5;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--blue)}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:var(--bg2); border-bottom:1px solid var(--line);
+  padding:14px 16px; display:flex; align-items:center; gap:12px;
+}
+.topbar h1{font-size:19px;font-weight:700;margin:0;flex:1}
+.topbar .date{font-size:13px;color:var(--mut)}
+
+/* ---------- layout ---------- */
+.view{display:none;padding:14px}
+.view.on{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 14px;font-weight:600}
+.muted{color:var(--mut);font-size:13px}
+.dim{color:var(--dim);font-size:12px}
+
+/* ---------- KPI ---------- */
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative}
+.kpi .lbl{font-size:13px;color:var(--mut)}
+.kpi .num{font-size:32px;font-weight:700;line-height:1.2;margin:2px 0}
+.kpi .sub{font-size:12px;color:var(--dim)}
+.kpi .ico{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--card2)}
+.c-blue{color:var(--blue)} .c-green{color:var(--green)} .c-amber{color:var(--amber)}
+.c-red{color:var(--red)} .c-yellow{color:var(--yellow)}
+
+/* ---------- farm bars ---------- */
+.frow{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.frow .fname{width:88px;font-size:13px;color:var(--mut);text-align:right;flex:none}
+.bar{flex:1;height:14px;border-radius:8px;background:var(--card2);overflow:hidden;display:flex}
+.bar span{height:100%}
+.frow .fnum{width:28px;text-align:right;font-size:13px;color:var(--mut);flex:none}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ---------- donut ---------- */
+.donut-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.donut{position:relative;width:200px;height:200px}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .mid b{font-size:30px}
+.donut .mid small{color:var(--mut);font-size:13px}
+
+/* ---------- chips / inputs ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 15px;border-radius:999px;background:transparent;border:1px solid var(--line);
+  color:var(--mut);font-size:14px;cursor:pointer}
+.chip.on{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:500}
+.inp{width:100%;padding:12px 14px;border-radius:12px;background:var(--bg2);
+  border:1px solid var(--line);color:var(--txt);outline:none}
+.inp:focus-visible{border-color:var(--blue);box-shadow:0 0 0 2px rgba(59,130,246,.3)}
+select.inp{appearance:none;background-image:linear-gradient(transparent,transparent)}
+label.fl{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+
+/* ---------- license card ---------- */
+.lic{background:var(--card);border:1px solid var(--line);border-left-width:4px;border-radius:14px;
+  padding:14px;margin-bottom:10px;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.lic:active{background:var(--card2)}
+.lic .body{flex:1;min-width:0}
+.lic .nm{font-weight:600;font-size:15px;margin-bottom:2px}
+.lic .meta{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex:none;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.b-green{background:rgba(34,197,94,.15);color:#4ade80}
+.b-yellow{background:rgba(234,179,8,.15);color:#facc15}
+.b-amber{background:rgba(245,158,11,.16);color:#fbbf24}
+.b-red{background:rgba(239,68,68,.16);color:#f87171}
+
+/* ---------- buttons ---------- */
+.btn{display:block;width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--card2);color:var(--txt);font-weight:600;cursor:pointer;margin-top:10px}
+.btn:active{opacity:.8}
+.btn.primary{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.btn.ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#4ade80}
+.btn.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35);color:#fbbf24}
+.btn.danger{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);color:#f87171}
+.btn.ghost{background:transparent}
+.btnrow{display:flex;gap:10px}
+.btnrow .btn{margin-top:10px}
+.fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  z-index:35;width:auto;padding:14px 20px;border-radius:999px;background:var(--blue2);
+  border:none;color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(37,99,235,.45);cursor:pointer}
+
+/* ---------- bottom nav ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  background:var(--bg2);border-top:1px solid var(--line);display:flex}
+.nav button{flex:1;background:none;border:none;color:var(--dim);font-size:11px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.nav button .i{font-size:21px;filter:grayscale(.6) opacity(.65)}
+.nav button.on{color:var(--blue)}
+.nav button.on .i{filter:none}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(5,10,20,.75);display:none;
+  align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg2);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;
+  border-radius:20px 20px 0 0;padding:18px;border-top:1px solid var(--line)}
+.sheet h2{margin:0 0 4px;font-size:19px}
+.grab{width:40px;height:4px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv span{color:var(--mut);flex:none}
+.kv b{font-weight:500;text-align:right;word-break:break-word}
+
+/* ---------- history ---------- */
+.hitem{border-left:3px solid var(--blue);padding:10px 0 10px 12px;margin-bottom:10px}
+.hitem .t{font-size:14px;font-weight:600}
+.hitem .d{font-size:12.5px;color:var(--dim)}
+
+/* ---------- exec ---------- */
+.exec-hero{background:linear-gradient(135deg,#1e40af,#2563eb 55%,#3b82f6);border-radius:16px;padding:20px}
+.exec-hero .eyebrow{font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.7)}
+.exec-hero h2{font-size:24px;margin:6px 0 2px;color:#fff}
+.exec-hero .sub{font-size:13px;color:rgba(255,255,255,.75);margin-bottom:16px}
+.exec-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.exec-stats div{background:rgba(255,255,255,.12);border-radius:12px;padding:12px;text-align:center}
+.exec-stats b{display:block;font-size:24px;color:#fff}
+.exec-stats small{font-size:11px;color:rgba(255,255,255,.8)}
+.risk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.risk div{border-radius:12px;padding:14px}
+.risk b{font-size:22px;display:block}
+.risk small{font-size:12px}
+.r-red{background:#fee2e2;color:#991b1b}
+.r-orange{background:#fef3c7;color:#b45309}
+table.rep{width:100%;border-collapse:collapse;font-size:13px}
+table.rep th{text-align:left;color:var(--mut);font-weight:500;padding:8px 6px;border-bottom:1px solid var(--line)}
+table.rep td{padding:9px 6px;border-bottom:1px solid var(--line)}
+table.rep td.n{text-align:right}
+
+/* ---------- misc ---------- */
+.empty{text-align:center;padding:40px 16px;color:var(--dim)}
+.empty .big{font-size:38px;margin-bottom:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 24px);
+  background:#0b1220;border:1px solid var(--line);padding:12px 18px;border-radius:12px;
+  z-index:90;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+.toast.on{opacity:1}
+.loading{display:flex;align-items:center;gap:10px;justify-content:center;padding:40px;color:var(--mut)}
+.spin{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--blue);
+  border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- print ---------- */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff!important;color:#111!important;padding:0}
+  .topbar,.nav,.view,.fab,.modal,.toast{display:none!important}
+  #printArea{display:block!important}
+  #printArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+#printArea{font-family:'IBM Plex Sans Thai',sans-serif;color:#111}
+#printArea .ph{background:#1e40af;color:#fff;padding:16px 18px;border-radius:10px;margin-bottom:14px}
+#printArea .ph h1{margin:0;font-size:20px}
+#printArea .ph p{margin:4px 0 0;font-size:12px;opacity:.85}
+#printArea table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
+#printArea th{background:#eef2ff;color:#1e3a8a;text-align:left;padding:7px;border:1px solid #c7d2fe}
+#printArea td{padding:7px;border:1px solid #dbe3f0}
+#printArea .pf{font-size:11px;color:#666;text-align:center;margin-top:10px}
+#printArea .sec{font-size:14px;font-weight:700;margin:16px 0 8px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1 id="pageTitle">หน้าหลัก</h1>
+  <div class="date" id="todayTxt"></div>
+  <span style="font-size:20px">☀️</span>
+</div>
+
+<!-- ========== หน้าหลัก ========== -->
+<section class="view on" id="view-home">
+  <div id="homeBody"><div class="loading"><div class="spin"></div>กำลังโหลดข้อมูล…</div></div>
+</section>
+
+<!-- ========== ใบอนุญาต ========== -->
+<section class="view" id="view-lic">
+  <div class="card">
+    <input class="inp" id="q" placeholder="🔍 ค้นหาชื่อใบ, เลขที่, ผู้รับผิดชอบ…" oninput="renderLic()">
+    <label class="fl">ศูนย์วิจัย</label>
+    <select class="inp" id="farmSel" onchange="renderLic()"><option value="">ทุกศูนย์วิจัย</option></select>
+    <label class="fl">สถานะ</label>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="muted" id="licCount" style="margin:4px 2px 10px"></div>
+  <div id="licList"></div>
+  <button class="fab" onclick="openForm()">＋ เพิ่มใบอนุญาต</button>
+</section>
+
+<!-- ========== ประวัติต่ออายุ ========== -->
+<section class="view" id="view-his">
+  <div id="hisBody"></div>
+</section>
+
+<!-- ========== รายงาน ========== -->
+<section class="view" id="view-report">
+  <div class="card">
+    <h2>เลือกรายงาน</h2>
+    <button class="btn warn" onclick="printReport('urgent')">🚨 ใบที่ต้องดำเนินการด่วน<br><small class="dim">หมดอายุแล้ว + เหลือ ≤ 30 วัน</small></button>
+    <button class="btn" onclick="printReport('near')">📋 ใบใกล้หมดอายุ<br><small class="dim">ภายใน 90 วัน (ทุกศูนย์)</small></button>
+    <button class="btn" onclick="printReport('all')">📚 รายงานรวมทั้งหมด<br><small class="dim">ใบอนุญาตทุกใบ แยกตามศูนย์</small></button>
+    <button class="btn" onclick="printReport('history')">🔄 ประวัติการต่ออายุ<br><small class="dim">ย้อนหลังทั้งหมด</small></button>
+  </div>
+  <p class="dim" style="padding:0 4px">กดแล้วจะเปิดหน้าต่างพิมพ์ของเครื่อง เลือก "บันทึกเป็น PDF" ได้เลย</p>
+</section>
+
+<!-- ========== ตั้งค่า ========== -->
+<section class="view" id="view-settings">
+  <div class="card">
+    <h2>การเชื่อมต่อ</h2>
+    <label class="fl">URL ของ Google Apps Script (ลงท้าย /exec)</label>
+    <input class="inp" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="btn primary" onclick="saveApi()">บันทึกและเชื่อมต่อ</button>
+    <button class="btn ghost" onclick="resetApi()">คืนค่า URL เดิมของระบบ</button>
+    <p class="dim" id="connState" style="margin-top:10px"></p>
+  </div>
+
+  <div class="card">
+    <h2>การแจ้งเตือน Telegram</h2>
+    <label class="fl">Bot Token</label>
+    <input class="inp" id="tgToken" placeholder="123456:ABC-DEF…">
+    <label class="fl">Chat ID (กลุ่มหรือส่วนตัว)</label>
+    <input class="inp" id="tgChat" placeholder="-1001234567890">
+    <label class="fl">เตือนล่วงหน้ากี่วัน (คั่นด้วยจุลภาค)</label>
+    <input class="inp" id="stages" placeholder="90,60,30,7">
+    <button class="btn primary" onclick="saveSettings()">บันทึกการตั้งค่า</button>
+    <button class="btn ok" onclick="testTg()">ส่งข้อความทดสอบ</button>
+    <button class="btn warn" onclick="runNow()">ตรวจสอบและแจ้งเตือนเดี๋ยวนี้</button>
+    <p class="dim" style="margin-top:10px">ระบบตรวจอัตโนมัติทุกวัน 08:00 น. — ใบที่หมดอายุแล้วจะเตือนซ้ำทุกวันจนกว่าจะต่อ</p>
+  </div>
+
+  <div class="card">
+    <h2>ศูนย์วิจัยในระบบ</h2>
+    <div id="farmList"></div>
+  </div>
+</section>
+
+<!-- ========== ภาพรวมผู้บริหาร ========== -->
+<section class="view" id="view-exec">
+  <button class="btn primary" onclick="printReport('exec')" style="margin-bottom:12px">📄 ดาวน์โหลด PDF สรุปผู้บริหาร</button>
+  <div id="execBody"></div>
+</section>
+
+<!-- ========== bottom nav ========== -->
+<nav class="nav" id="nav"></nav>
+
+<!-- ========== modals ========== -->
+<div class="modal" id="mDetail" onclick="if(event.target===this)closeM('mDetail')">
+  <div class="sheet"><div class="grab"></div><div id="detailBody"></div></div>
+</div>
+
+<div class="modal" id="mForm" onclick="if(event.target===this)closeM('mForm')">
+  <div class="sheet"><div class="grab"></div>
+    <h2 id="formTitle">เพิ่มใบอนุญาต</h2>
+    <input type="hidden" id="f_id">
+    <label class="fl">ศูนย์วิจัย *</label>
+    <select class="inp" id="f_farm"></select>
+    <label class="fl">ชื่อใบอนุญาต *</label>
+    <input class="inp" id="f_name" placeholder="เช่น ใบอนุญาตประกอบกิจการโรงงาน (รง.4)">
+    <label class="fl">เลขที่ใบอนุญาต</label>
+    <input class="inp" id="f_no">
+    <label class="fl">หน่วยงานผู้ออกใบ</label>
+    <input class="inp" id="f_issuer">
+    <label class="fl">วันที่ออกใบ</label>
+    <input class="inp" id="f_issue" type="date">
+    <label class="fl">วันหมดอายุ *</label>
+    <input class="inp" id="f_exp" type="date">
+    <label class="fl">ผู้รับผิดชอบ</label>
+    <input class="inp" id="f_resp">
+    <label class="fl">ลิงก์ไฟล์ใน Google Drive</label>
+    <input class="inp" id="f_url" placeholder="https://drive.google.com/…">
+    <label class="fl">หมายเหตุ</label>
+    <textarea class="inp" id="f_note" rows="2"></textarea>
+    <button class="btn primary" onclick="submitForm()">บันทึก</button>
+    <button class="btn ghost" onclick="closeM('mForm')">ยกเลิก</button>
+  </div>
+</div>
+
+<div class="modal" id="mRenew" onclick="if(event.target===this)closeM('mRenew')">
+  <div class="sheet"><div class="grab"></div>
+    <h2>ต่ออายุใบอนุญาต</h2>
+    <p class="muted" id="renewName"></p>
+    <input type="hidden" id="r_id">
+    <label class="fl">วันหมดอายุเดิม</label>
+    <input class="inp" id="r_old" disabled>
+    <label class="fl">วันที่ออกใบใหม่</label>
+    <input class="inp" id="r_issue" type="date">
+    <label class="fl">วันหมดอายุใหม่ *</label>
+    <input class="inp" id="r_exp" type="date">
+    <label class="fl">ลิงก์ไฟล์ฉบับใหม่</label>
+    <input class="inp" id="r_url" placeholder="https://drive.google.com/…">
+    <label class="fl">ผู้ดำเนินการ</label>
+    <input class="inp" id="r_by">
+    <label class="fl">หมายเหตุ</label>
+    <textarea class="inp" id="r_note" rows="2"></textarea>
+    <button class="btn ok" onclick="submitRenew()">บันทึกการต่ออายุ</button>
+    <button class="btn ghost" onclick="closeM('mRenew')">ยกเลิก</button>
+    <p class="dim" style="margin-top:8px">ระบบจะเก็บวันหมดอายุเดิมลงประวัติ และเริ่มนับรอบแจ้งเตือนใหม่ให้อัตโนมัติ</p>
+  </div>
+</div>
+
+<div class="modal" id="mPrint" onclick="if(event.target===this)closeM('mPrint')">
+  <div class="sheet"><div class="grab"></div>
+    <h2>ตัวอย่างรายงาน</h2>
+    <p class="muted">ตรวจความเรียบร้อยก่อนสั่งพิมพ์</p>
+    <div id="printPreview" style="background:#fff;color:#111;border-radius:12px;padding:12px;max-height:46vh;overflow:auto;margin-top:12px"></div>
+    <div class="btnrow">
+      <button class="btn primary" onclick="doPrint()">พิมพ์ / บันทึก PDF</button>
+      <button class="btn ghost" onclick="closeM('mPrint')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= state ================= */
+var API_DEFAULT = 'https://script.google.com/macros/s/AKfycbzSz9F6lxrjoYpUD3ikYWprPkBrA1FRqY9aj4ivPBODiEVGY_OpAbwH7mGq5mSRu0I/exec';
+var API = localStorage.getItem('lic_api') || API_DEFAULT;
+var S = { licenses:[], history:[], settings:{}, farms:{}, chip:'all' };
+var TABS = [
+  {id:'home',     t:'หน้าหลัก',        i:'🏠'},
+  {id:'lic',      t:'ใบอนุญาต',       i:'📋'},
+  {id:'his',      t:'ประวัติต่ออายุ',  i:'🔄'},
+  {id:'report',   t:'รายงาน',         i:'📊'},
+  {id:'settings', t:'ตั้งค่า',         i:'⚙️'},
+  {id:'exec',     t:'ผู้บริหาร',       i:'📈'}
+];
+var TH_MONTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+/* ================= utils ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+function thDate(iso){
+  if(!iso) return '-';
+  var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return iso;
+  return m[3]+'/'+m[2]+'/'+(Number(m[1])+543);
+}
+function thLong(d){
+  return d.getDate()+' '+TH_MONTH[d.getMonth()]+' '+(d.getFullYear()+543);
+}
+function tone(days){
+  if(days===null||days===undefined||days==='') return 'green';
+  if(days<0) return 'red';
+  if(days<=30) return 'amber';
+  if(days<=90) return 'yellow';
+  return 'green';
+}
+function badgeTxt(days){
+  if(days===null||days===undefined||days==='') return 'ไม่ระบุ';
+  if(days<0) return 'เกิน '+Math.abs(days)+' วัน';
+  return days+' วัน';
+}
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._x); t._x=setTimeout(function(){t.classList.remove('on');},2600);
+}
+
+/* ================= api ================= */
+function api(action, params){
+  if(!API) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า URL ของ Apps Script — ไปที่แท็บ "ตั้งค่า"'));
+  var u = new URL(API);
+  u.searchParams.set('action', action);
+  Object.keys(params||{}).forEach(function(k){
+    if(params[k]!==undefined && params[k]!==null) u.searchParams.set(k, params[k]);
+  });
+  return fetch(u.toString(), {method:'GET'})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j.ok) throw new Error(j.error||'เกิดข้อผิดพลาดที่เซิร์ฟเวอร์');
+      return j.data;
+    });
+}
+
+/* ================= nav ================= */
+function buildNav(){
+  $('nav').innerHTML = TABS.map(function(t){
+    return '<button data-id="'+t.id+'" onclick="go(\''+t.id+'\')"><span class="i">'+t.i+'</span>'+t.t+'</button>';
+  }).join('');
+}
+function go(id){
+  TABS.forEach(function(t){ $('view-'+t.id).classList.toggle('on', t.id===id); });
+  Array.prototype.forEach.call($('nav').children, function(b){
+    b.classList.toggle('on', b.dataset.id===id);
+  });
+  var t = TABS.filter(function(x){return x.id===id;})[0];
+  $('pageTitle').textContent = id==='exec' ? 'ภาพรวมผู้บริหาร' : t.t;
+  window.scrollTo(0,0);
+  if(id==='his') renderHis();
+  if(id==='exec') renderExec();
+}
+
+/* ================= load ================= */
+function load(){
+  if(!API){ go('settings'); $('connState').textContent='ยังไม่ได้เชื่อมต่อ — วาง URL แล้วกดบันทึก'; return; }
+  api('bootstrap').then(function(d){
+    S.licenses = d.licenses||[];
+    S.history  = d.history||[];
+    S.settings = d.settings||{};
+    S.farms    = d.farms||{};
+    fillFarms();
+    renderHome(); renderChips(); renderLic();
+    $('stages').value = S.settings.STAGES||'90,60,30,7';
+    $('tgChat').value = S.settings.TELEGRAM_CHAT_ID||'';
+    $('connState').textContent = 'เชื่อมต่อแล้ว · ใบอนุญาตในระบบ '+S.licenses.length+' ใบ';
+    $('farmList').innerHTML = Object.keys(S.farms).map(function(k){
+      var n = S.licenses.filter(function(l){return l.farm_id===k;}).length;
+      return '<div class="kv"><span>'+esc(S.farms[k])+'</span><b>'+n+' ใบ</b></div>';
+    }).join('');
+  }).catch(function(e){
+    $('homeBody').innerHTML = '<div class="card"><h2>เชื่อมต่อไม่ได้</h2><p class="muted">'+esc(e.message)+'</p>'+
+      '<button class="btn primary" onclick="go(\'settings\')">ไปหน้าตั้งค่า</button></div>';
+  });
+}
+
+function fillFarms(){
+  var opts = Object.keys(S.farms).map(function(k){
+    return '<option value="'+k+'">'+esc(S.farms[k])+'</option>';
+  }).join('');
+  $('farmSel').innerHTML = '<option value="">ทุกศูนย์วิจัย</option>'+opts;
+  $('f_farm').innerHTML = opts;
+}
+
+/* ================= counts ================= */
+function counts(list){
+  var c = {total:list.length, ok:0, near:0, over:0, d7:0, d30:0, d90:0};
+  list.forEach(function(l){
+    var d = l.days_left;
+    if(d===null||d===''){ c.ok++; return; }
+    if(d<0) c.over++;
+    else if(d<=90){ c.near++; if(d<=7)c.d7++; else if(d<=30)c.d30++; else c.d90++; }
+    else c.ok++;
+  });
+  return c;
+}
+
+/* ================= หน้าหลัก ================= */
+function renderHome(){
+  var c = counts(S.licenses);
+  var comp = c.total? Math.round((c.total-c.over)/c.total*100) : 100;
+
+  var farmRows = Object.keys(S.farms).map(function(k){
+    var f = S.licenses.filter(function(l){return l.farm_id===k;});
+    var fc = counts(f);
+    var t = fc.total||1;
+    return '<div class="frow"><div class="fname">'+esc(shortFarm(S.farms[k]))+'</div>'+
+      '<div class="bar">'+
+        seg(fc.ok,t,'var(--green)')+seg(fc.near,t,'var(--amber)')+seg(fc.over,t,'var(--red)')+
+      '</div><div class="fnum">'+fc.total+'</div></div>';
+  }).join('');
+
+  $('homeBody').innerHTML =
+    '<div class="grid2" style="margin-bottom:12px">'+
+      kpi('ใบอนุญาตทั้งหมด', c.total, Object.keys(S.farms).length+' ศูนย์วิจัย', 'c-blue','📋')+
+      kpi('ใกล้หมดอายุ', c.near, 'ภายใน 90 วัน', 'c-amber','⚠️')+
+      kpi('หมดอายุแล้ว', c.over, 'ต้องดำเนินการด่วน', 'c-red','🚨')+
+      kpi('Compliance', comp+'%', 'ใบที่ยังไม่หมดอายุ', 'c-green','✅')+
+    '</div>'+
+    '<div class="card"><h2>📊 สถานะตามศูนย์วิจัย</h2>'+(farmRows||'<p class="muted">ยังไม่มีข้อมูล</p>')+
+      '<div class="legend"><span><i class="dot" style="background:var(--green)"></i>ปกติ</span>'+
+      '<span><i class="dot" style="background:var(--amber)"></i>ใกล้หมด</span>'+
+      '<span><i class="dot" style="background:var(--red)"></i>หมดแล้ว</span></div></div>'+
+    '<div class="card"><h2>🎯 ภาพรวมใบอนุญาต</h2>'+donut(c)+'</div>'+
+    urgentBlock();
+}
+function shortFarm(n){ return n.replace('ศูนย์วิจัย','').replace('ศูนย์ปรับปรุงพันธุ์สัตว์น้ำ','ปรับปรุงฯ'); }
+function seg(n,t,color){ return n? '<span style="width:'+(n/t*100)+'%;background:'+color+'"></span>':''; }
+function kpi(lbl,num,sub,cls,ico){
+  return '<div class="kpi"><div class="lbl">'+lbl+'</div><div class="num '+cls+'">'+num+'</div>'+
+    '<div class="sub">'+sub+'</div><div class="ico">'+ico+'</div></div>';
+}
+function donut(c){
+  var t = c.total||1, R=80, C=2*Math.PI*R, off=0, parts='';
+  [[c.ok,'#22c55e'],[c.near,'#f59e0b'],[c.over,'#ef4444']].forEach(function(p){
+    if(!p[0]) return;
+    var len = p[0]/t*C;
+    parts += '<circle r="'+R+'" cx="100" cy="100" fill="none" stroke="'+p[1]+'" stroke-width="26" '+
+      'stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 100 100)"></circle>';
+    off += len;
+  });
+  return '<div class="donut-wrap"><div class="donut"><svg viewBox="0 0 200 200" width="200" height="200">'+
+    '<circle r="80" cx="100" cy="100" fill="none" stroke="#1f2d4a" stroke-width="26"></circle>'+parts+'</svg>'+
+    '<div class="mid"><b>'+c.total+'</b><small>ใบอนุญาต</small></div></div>'+
+    '<div class="legend"><span><i class="dot" style="background:var(--green)"></i>ปกติ: '+c.ok+'</span>'+
+    '<span><i class="dot" style="background:var(--amber)"></i>ใกล้หมด: '+c.near+'</span>'+
+    '<span><i class="dot" style="background:var(--red)"></i>หมดแล้ว: '+c.over+'</span></div></div>';
+}
+function urgentBlock(){
+  var u = S.licenses.filter(function(l){ return l.days_left!==null && l.days_left<=30; }).slice(0,5);
+  if(!u.length) return '<div class="card"><h2>🔥 ต้องดำเนินการด่วน</h2><p class="muted">ไม่มีใบอนุญาตที่เหลือน้อยกว่า 30 วัน</p></div>';
+  return '<div class="card"><h2>🔥 ต้องดำเนินการด่วน</h2>'+u.map(licCard).join('')+'</div>';
+}
+
+/* ================= ใบอนุญาต ================= */
+function renderChips(){
+  var c = counts(S.licenses);
+  var defs = [
+    ['all','ทั้งหมด '+c.total],['ok','ปกติ '+c.ok],['90','≤ 90 วัน'],
+    ['30','≤ 30 วัน'],['7','≤ 7 วัน'],['over','หมดอายุ '+c.over]
+  ];
+  $('chips').innerHTML = defs.map(function(d){
+    return '<button class="chip'+(S.chip===d[0]?' on':'')+'" onclick="setChip(\''+d[0]+'\')">'+d[1]+'</button>';
+  }).join('');
+}
+function setChip(v){ S.chip=v; renderChips(); renderLic(); }
+
+function filtered(){
+  var q = ($('q').value||'').trim().toLowerCase();
+  var farm = $('farmSel').value;
+  return S.licenses.filter(function(l){
+    if(farm && l.farm_id!==farm) return false;
+    if(q){
+      var hay = (l.license_name+' '+l.license_no+' '+l.responsible+' '+l.issuer+' '+l.farm_name).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    var d = l.days_left;
+    switch(S.chip){
+      case 'ok':   return d===null || d>90;
+      case '90':   return d!==null && d>=0 && d<=90;
+      case '30':   return d!==null && d>=0 && d<=30;
+      case '7':    return d!==null && d>=0 && d<=7;
+      case 'over': return d!==null && d<0;
+      default:     return true;
+    }
+  });
+}
+function renderLic(){
+  var list = filtered();
+  $('licCount').textContent = 'พบ '+list.length+' ใบ';
+  $('licList').innerHTML = list.length
+    ? list.map(licCard).join('')
+    : '<div class="empty"><div class="big">🗂</div>ไม่พบใบอนุญาตตามเงื่อนไขนี้</div>';
+}
+function licCard(l){
+  var tn = tone(l.days_left);
+  var color = {green:'var(--green)',yellow:'var(--yellow)',amber:'var(--amber)',red:'var(--red)'}[tn];
+  return '<div class="lic" style="border-left-color:'+color+'" onclick="openDetail(\''+l.license_id+'\')">'+
+    '<div class="body"><div class="nm">'+esc(l.license_name)+'</div>'+
+    '<div class="meta">'+esc(l.farm_name)+' · เลขที่ '+esc(l.license_no||'-')+'</div>'+
+    '<div class="meta">หมดอายุ '+thDate(l.expiry_date)+'</div></div>'+
+    '<div class="badge b-'+tn+'">'+badgeTxt(l.days_left)+'</div></div>';
+}
+
+/* ================= รายละเอียด ================= */
+function openDetail(id){
+  var l = S.licenses.filter(function(x){return x.license_id===id;})[0];
+  if(!l) return;
+  var his = S.history.filter(function(h){return h.license_id===id;});
+  var tn = tone(l.days_left);
+  $('detailBody').innerHTML =
+    '<h2>'+esc(l.license_name)+'</h2>'+
+    '<p class="muted">'+esc(l.farm_name)+'</p>'+
+    '<div class="badge b-'+tn+'" style="display:inline-block;margin:6px 0 14px">'+badgeTxt(l.days_left)+'</div>'+
+    kv('เลขที่ใบอนุญาต', l.license_no)+
+    kv('หน่วยงานผู้ออกใบ', l.issuer)+
+    kv('วันที่ออกใบ', thDate(l.issue_date))+
+    kv('วันหมดอายุ', thDate(l.expiry_date))+
+    kv('ผู้รับผิดชอบ', l.responsible)+
+    kv('สถานะ', l.status)+
+    (l.note? kv('หมายเหตุ', l.note):'')+
+    (l.doc_url? '<a class="btn" href="'+esc(l.doc_url)+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">📎 เปิดไฟล์ใบอนุญาต</a>'
+              : '<div class="dim" style="margin-top:12px">ยังไม่ได้แนบไฟล์</div>')+
+    '<button class="btn ok" onclick="openRenew(\''+id+'\')">🔄 ต่ออายุใบนี้</button>'+
+    '<div class="btnrow">'+
+      '<button class="btn" onclick="openForm(\''+id+'\')">✏️ แก้ไข</button>'+
+      '<button class="btn danger" onclick="delLic(\''+id+'\')">🗑 ลบ</button>'+
+    '</div>'+
+    '<h2 style="margin-top:22px">ประวัติการต่ออายุ ('+his.length+')</h2>'+
+    (his.length? his.map(hisItem).join('') : '<p class="muted">ยังไม่มีประวัติการต่ออายุ</p>')+
+    '<button class="btn ghost" onclick="closeM(\'mDetail\')">ปิด</button>';
+  openM('mDetail');
+}
+function kv(k,v){ return '<div class="kv"><span>'+k+'</span><b>'+esc(v||'-')+'</b></div>'; }
+function hisItem(h){
+  return '<div class="hitem"><div class="t">'+thDate(h.old_expiry)+' → '+thDate(h.new_expiry)+'</div>'+
+    '<div class="d">ต่อเมื่อ '+thDate(h.renewed_date)+(h.renewed_by?' · โดย '+esc(h.renewed_by):'')+'</div>'+
+    (h.note?'<div class="d">'+esc(h.note)+'</div>':'')+
+    (h.new_doc_url?'<div class="d"><a href="'+esc(h.new_doc_url)+'" target="_blank" rel="noopener">เปิดไฟล์ฉบับนั้น</a></div>':'')+
+    '</div>';
+}
+
+/* ================= ประวัติ (แท็บ) ================= */
+function renderHis(){
+  if(!S.history.length){
+    $('hisBody').innerHTML = '<div class="empty"><div class="big">🔄</div>ยังไม่มีประวัติการต่ออายุ<br><span class="dim">กดปุ่ม “ต่ออายุใบนี้” ในหน้ารายละเอียด แล้วประวัติจะมาโผล่ที่นี่</span></div>';
+    return;
+  }
+  $('hisBody').innerHTML = '<div class="card"><h2>ประวัติการต่ออายุทั้งหมด ('+S.history.length+')</h2>'+
+    S.history.map(function(h){
+      var l = S.licenses.filter(function(x){return x.license_id===h.license_id;})[0]||{};
+      return '<div class="hitem"><div class="t">'+esc(l.license_name||h.license_id)+'</div>'+
+        '<div class="d">'+esc(l.farm_name||'')+'</div>'+
+        '<div class="d">'+thDate(h.old_expiry)+' → '+thDate(h.new_expiry)+' · ต่อเมื่อ '+thDate(h.renewed_date)+'</div></div>';
+    }).join('')+'</div>';
+}
+
+/* ================= ฟอร์ม ================= */
+function openM(id){ $(id).classList.add('on'); document.body.style.overflow='hidden'; }
+function closeM(id){ $(id).classList.remove('on'); document.body.style.overflow=''; }
+
+function openForm(id){
+  closeM('mDetail');
+  if(id){
+    var l = S.licenses.filter(function(x){return x.license_id===id;})[0];
+    $('formTitle').textContent='แก้ไขใบอนุญาต';
+    $('f_id').value=l.license_id; $('f_farm').value=l.farm_id; $('f_name').value=l.license_name;
+    $('f_no').value=l.license_no; $('f_issuer').value=l.issuer; $('f_issue').value=l.issue_date;
+    $('f_exp').value=l.expiry_date; $('f_resp').value=l.responsible; $('f_url').value=l.doc_url;
+    $('f_note').value=l.note;
+  }else{
+    $('formTitle').textContent='เพิ่มใบอนุญาต';
+    ['f_id','f_name','f_no','f_issuer','f_issue','f_exp','f_resp','f_url','f_note'].forEach(function(k){$(k).value='';});
+  }
+  openM('mForm');
+}
+function submitForm(){
+  var p = {
+    license_id:$('f_id').value, farm_id:$('f_farm').value, license_name:$('f_name').value.trim(),
+    license_no:$('f_no').value.trim(), issuer:$('f_issuer').value.trim(), issue_date:$('f_issue').value,
+    expiry_date:$('f_exp').value, responsible:$('f_resp').value.trim(),
+    doc_url:$('f_url').value.trim(), note:$('f_note').value.trim()
+  };
+  if(!p.license_name){ toast('ใส่ชื่อใบอนุญาตก่อน'); return; }
+  if(!p.expiry_date){ toast('ใส่วันหมดอายุก่อน'); return; }
+  api('saveLicense', p).then(function(){
+    closeM('mForm'); toast('บันทึกแล้ว'); load();
+  }).catch(function(e){ toast(e.message); });
+}
+function delLic(id){
+  if(!confirm('ลบใบอนุญาตนี้ พร้อมประวัติแจ้งเตือนของมัน?')) return;
+  api('deleteLicense',{license_id:id}).then(function(){
+    closeM('mDetail'); toast('ลบแล้ว'); load();
+  }).catch(function(e){ toast(e.message); });
+}
+
+function openRenew(id){
+  var l = S.licenses.filter(function(x){return x.license_id===id;})[0];
+  closeM('mDetail');
+  $('r_id').value=id; $('renewName').textContent=l.license_name+' · '+l.farm_name;
+  $('r_old').value=thDate(l.expiry_date);
+  $('r_exp').value=''; $('r_url').value=''; $('r_by').value=l.responsible||''; $('r_note').value=''; $('r_issue').value='';
+  openM('mRenew');
+}
+function submitRenew(){
+  var p = {
+    license_id:$('r_id').value, new_expiry:$('r_exp').value, new_issue_date:$('r_issue').value,
+    new_doc_url:$('r_url').value.trim(), renewed_by:$('r_by').value.trim(), note:$('r_note').value.trim()
+  };
+  if(!p.new_expiry){ toast('ใส่วันหมดอายุใหม่ก่อน'); return; }
+  api('renewLicense', p).then(function(){
+    closeM('mRenew'); toast('ต่ออายุเรียบร้อย เริ่มนับรอบเตือนใหม่แล้ว'); load();
+  }).catch(function(e){ toast(e.message); });
+}
+
+/* ================= ตั้งค่า ================= */
+function saveApi(){
+  var v = $('apiUrl').value.trim();
+  if(!v){ toast('วาง URL ก่อน'); return; }
+  API = v; localStorage.setItem('lic_api', v);
+  toast('บันทึกแล้ว กำลังเชื่อมต่อ…'); load();
+}
+function resetApi(){
+  API = API_DEFAULT; localStorage.setItem('lic_api', API_DEFAULT);
+  $('apiUrl').value = API_DEFAULT; toast('คืนค่าแล้ว กำลังเชื่อมต่อ…'); load();
+}
+function saveSettings(){
+  var p = { STAGES:$('stages').value.trim()||'90,60,30,7', TELEGRAM_CHAT_ID:$('tgChat').value.trim() };
+  if($('tgToken').value.trim()) p.TELEGRAM_TOKEN = $('tgToken').value.trim();
+  api('saveSettings', p).then(function(){ $('tgToken').value=''; toast('บันทึกการตั้งค่าแล้ว'); load(); })
+    .catch(function(e){ toast(e.message); });
+}
+function testTg(){
+  toast('กำลังส่ง…');
+  api('testTelegram').then(function(){ toast('ส่งสำเร็จ ลองเช็คในกลุ่ม Telegram'); })
+    .catch(function(e){ toast(e.message); });
+}
+function runNow(){
+  toast('กำลังตรวจสอบ…');
+  api('runCheckNow').then(function(d){ toast('ตรวจ '+d.checked+' ใบ · ส่งแจ้งเตือน '+d.sent+' ข้อความ'); })
+    .catch(function(e){ toast(e.message); });
+}
+
+/* ================= ผู้บริหาร ================= */
+function renderExec(){
+  var c = counts(S.licenses);
+  var comp = c.total? Math.round((c.total-c.over)/c.total*100):100;
+  var rows = Object.keys(S.farms).map(function(k){
+    var f = S.licenses.filter(function(l){return l.farm_id===k;});
+    var fc = counts(f);
+    var pc = fc.total? Math.round((fc.total-fc.over)/fc.total*100):100;
+    return '<tr><td>'+esc(shortFarm(S.farms[k]))+'</td><td class="n">'+fc.total+'</td>'+
+      '<td class="n c-green">'+fc.ok+'</td><td class="n c-amber">'+fc.near+'</td>'+
+      '<td class="n c-red">'+fc.over+'</td><td class="n c-green">'+pc+'%</td></tr>';
+  }).join('');
+
+  $('execBody').innerHTML =
+    '<div class="exec-hero"><div class="eyebrow">EXECUTIVE DASHBOARD</div>'+
+      '<h2>LicenseSHE&amp;En</h2>'+
+      '<div class="sub">'+esc(S.settings.ORG_NAME||'')+' · '+thLong(new Date())+'</div>'+
+      '<div class="exec-stats">'+
+        '<div><b>'+c.total+'</b><small>ใบอนุญาตทั้งหมด</small></div>'+
+        '<div><b>'+comp+'%</b><small>Compliance</small></div>'+
+        '<div><b>'+c.over+'</b><small>ต้องดำเนินการ</small></div>'+
+      '</div></div>'+
+    '<div class="card" style="margin-top:12px"><h2>🚦 สรุปความเสี่ยง</h2><div class="risk">'+
+      '<div class="r-red"><b>'+c.over+'</b><small>หมดอายุแล้ว</small></div>'+
+      '<div class="r-red"><b>'+c.d7+'</b><small>เหลือ ≤ 7 วัน</small></div>'+
+      '<div class="r-orange"><b>'+c.d30+'</b><small>เหลือ 8–30 วัน</small></div>'+
+      '<div class="r-orange"><b>'+c.d90+'</b><small>เหลือ 31–90 วัน</small></div>'+
+    '</div></div>'+
+    '<div class="card"><h2>🏢 สรุปตามศูนย์วิจัย</h2><table class="rep">'+
+      '<tr><th>ศูนย์วิจัย</th><th class="n">ทั้งหมด</th><th class="n">ปกติ</th><th class="n">ใกล้หมด</th><th class="n">หมดแล้ว</th><th class="n">Compliance</th></tr>'+
+      rows+'</table></div>';
+}
+
+/* ================= รายงาน / พิมพ์ ================= */
+function repHead(title, sub){
+  return '<div class="ph"><h1>'+title+'</h1><p>'+esc(S.settings.ORG_NAME||'')+' · '+sub+'</p></div>';
+}
+function repTable(list){
+  if(!list.length) return '<p>ไม่มีรายการ</p>';
+  return '<table><tr><th>ศูนย์วิจัย</th><th>ชื่อใบอนุญาต</th><th>เลขที่</th><th>หมดอายุ</th><th>คงเหลือ</th><th>ผู้รับผิดชอบ</th></tr>'+
+    list.map(function(l){
+      return '<tr><td>'+esc(shortFarm(l.farm_name))+'</td><td>'+esc(l.license_name)+'</td>'+
+        '<td>'+esc(l.license_no||'-')+'</td><td>'+thDate(l.expiry_date)+'</td>'+
+        '<td>'+badgeTxt(l.days_left)+'</td><td>'+esc(l.responsible||'-')+'</td></tr>';
+    }).join('')+'</table>';
+}
+function printReport(kind){
+  var now = thLong(new Date());
+  var html = '';
+  if(kind==='urgent'){
+    var u = S.licenses.filter(function(l){return l.days_left!==null && l.days_left<=30;});
+    html = repHead('รายงานใบอนุญาตที่ต้องดำเนินการด่วน','ณ วันที่ '+now)+
+      '<div class="sec">หมดอายุแล้ว + เหลือไม่เกิน 30 วัน — รวม '+u.length+' รายการ</div>'+repTable(u);
+  } else if(kind==='near'){
+    var n = S.licenses.filter(function(l){return l.days_left!==null && l.days_left>=0 && l.days_left<=90;});
+    html = repHead('รายงานใบอนุญาตใกล้หมดอายุ','ภายใน 90 วัน · ณ วันที่ '+now)+
+      '<div class="sec">รวม '+n.length+' รายการ</div>'+repTable(n);
+  } else if(kind==='all'){
+    html = repHead('รายงานใบอนุญาตทั้งหมด','ณ วันที่ '+now);
+    Object.keys(S.farms).forEach(function(k){
+      var f = S.licenses.filter(function(l){return l.farm_id===k;});
+      html += '<div class="sec">'+esc(S.farms[k])+' ('+f.length+' ใบ)</div>'+repTable(f);
+    });
+  } else if(kind==='history'){
+    html = repHead('รายงานประวัติการต่ออายุ','ณ วันที่ '+now)+
+      (S.history.length? '<table><tr><th>ชื่อใบอนุญาต</th><th>ศูนย์วิจัย</th><th>เดิม</th><th>ใหม่</th><th>วันที่ต่อ</th><th>ผู้ดำเนินการ</th></tr>'+
+        S.history.map(function(h){
+          var l = S.licenses.filter(function(x){return x.license_id===h.license_id;})[0]||{};
+          return '<tr><td>'+esc(l.license_name||h.license_id)+'</td><td>'+esc(shortFarm(l.farm_name||'-'))+'</td>'+
+            '<td>'+thDate(h.old_expiry)+'</td><td>'+thDate(h.new_expiry)+'</td>'+
+            '<td>'+thDate(h.renewed_date)+'</td><td>'+esc(h.renewed_by||'-')+'</td></tr>';
+        }).join('')+'</table>' : '<p>ยังไม่มีประวัติการต่ออายุ</p>');
+  } else { /* exec */
+    var c = counts(S.licenses);
+    var comp = c.total? Math.round((c.total-c.over)/c.total*100):100;
+    html = repHead('สรุปผู้บริหาร — ระบบใบอนุญาต','ณ วันที่ '+now)+
+      '<table><tr><th>ใบอนุญาตทั้งหมด</th><th>ปกติ</th><th>ใกล้หมด</th><th>หมดอายุ</th><th>Compliance</th></tr>'+
+      '<tr><td>'+c.total+'</td><td>'+c.ok+'</td><td>'+c.near+'</td><td>'+c.over+'</td><td>'+comp+'%</td></tr></table>'+
+      '<div class="sec">สรุปตามศูนย์วิจัย</div>'+
+      '<table><tr><th>ศูนย์วิจัย</th><th>ทั้งหมด</th><th>ปกติ</th><th>ใกล้หมด</th><th>หมดแล้ว</th><th>Compliance</th></tr>'+
+      Object.keys(S.farms).map(function(k){
+        var f = S.licenses.filter(function(l){return l.farm_id===k;});
+        var fc = counts(f);
+        var pc = fc.total? Math.round((fc.total-fc.over)/fc.total*100):100;
+        return '<tr><td>'+esc(S.farms[k])+'</td><td>'+fc.total+'</td><td>'+fc.ok+'</td>'+
+          '<td>'+fc.near+'</td><td>'+fc.over+'</td><td>'+pc+'%</td></tr>';
+      }).join('')+'</table>'+
+      '<div class="sec">ใบที่ต้องดำเนินการด่วน</div>'+
+      repTable(S.licenses.filter(function(l){return l.days_left!==null && l.days_left<=30;}));
+  }
+  html += '<div class="pf">LicenseSHE&amp;En · สร้างรายงานเมื่อ '+now+'</div>';
+  $('printArea').innerHTML = html;
+  $('printPreview').innerHTML = html;
+  openM('mPrint');
+}
+function doPrint(){
+  closeM('mPrint');
+  setTimeout(function(){ window.print(); }, 200);
+}
+
+/* ================= init ================= */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){ /* เปิดจากไฟล์ตรงๆ จะลงทะเบียนไม่ได้ ไม่เป็นไร */ });
+  });
+}
+buildNav();
+$('todayTxt').textContent = thLong(new Date());
+$('apiUrl').value = API;
+load();
+</script>
+</body>
+</html>

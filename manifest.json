@@ -1,0 +1,35 @@
+{
+  "name": "LicenseSHE&En — ระบบแจ้งเตือนใบอนุญาต",
+  "short_name": "LicenseSHE&En",
+  "description": "ติดตามและแจ้งเตือนวันหมดอายุใบอนุญาต 5 ศูนย์วิจัย หน่วยธุรกิจพันธุ์กุ้งทะเล 2",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1526",
+  "theme_color": "#131f36",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "ใบอนุญาตทั้งหมด",
+      "short_name": "ใบอนุญาต",
+      "url": "./index.html#lic",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "ภาพรวมผู้บริหาร",
+      "short_name": "ผู้บริหาร",
+      "url": "./index.html#exec",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
